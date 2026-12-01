@@ -13,6 +13,8 @@ from bem_agent.model.geometry import Geometry
 from bem_agent.model.building import build_idf
 from bem_agent.results.sql import unmet_hours
 from bem_agent.sim.runner import run_energyplus
+from bem_agent.results.etl import _source, capacity_summary, extract_equipment_sizing
+import bem_agent.model.schedules as sched
 
 DIAG_VARS = [
     "Zone Thermostat Cooling Setpoint Temperature",
@@ -44,25 +46,37 @@ DIAG_VARS = [
 
 def main() -> None:
     out = Path(sys.argv[1])
-    systems = sys.argv[2:] or ["vav_chiller_boiler", "pthp"]
-    for hvac in systems:
-        spec = BuildingSpec(
-            name=f"diag {hvac}",
-            location="washington_dc",
-            geometry=Geometry.from_floor_area(2790, num_floors=3, window_to_wall_ratio=0.3),
-            hvac=HVACSystem(hvac),
-            run_period="annual",
-        )
-        weather = resolve_weather(spec.location)
-        text = build_idf(spec)
-        text += "\n" + "\n".join(f"Output:Variable,*,{v},Hourly;" for v in DIAG_VARS) + "\n"
-        run_dir = out / hvac
-        run_dir.mkdir(parents=True, exist_ok=True)
-        idf = run_dir / "model.idf"
-        idf.write_text(text)
-        res = run_energyplus(idf, weather.epw, run_dir, timeout_s=1800)
-        print(f"== {hvac}: rc={res.returncode} elapsed={res.elapsed_s:.0f}s ok={res.success}")
-        print("   unmet (heating, cooling):", unmet_hours(res.sql_path))
+    orig = sched.compact_schedule
+
+    def setback_dd(name, type_limits, weekdays, saturday, sunday_holidays, **kw):
+        if name in (sched.HEATING_SP, sched.COOLING_SP):
+            kw = {}
+        return orig(name, type_limits, weekdays, saturday, sunday_holidays, **kw)
+
+    for variant in ["base", "A_factors", "B_setback_dd"]:
+        sched.compact_schedule = setback_dd if variant == "B_setback_dd" else orig
+        for hvac in ["vav_chiller_boiler", "pthp"]:
+            spec = BuildingSpec(
+                name=f"diag {hvac}",
+                location="washington_dc",
+                geometry=Geometry.from_floor_area(2790, num_floors=3, window_to_wall_ratio=0.3),
+                hvac=HVACSystem(hvac),
+                run_period="annual",
+            )
+            weather = resolve_weather(spec.location)
+            text = build_idf(spec)
+            if variant == "A_factors":
+                text += "\nSizing:Parameters,1.25,1.15;\n"
+            text += "\n" + "\n".join(f"Output:Variable,*,{v},Hourly;" for v in DIAG_VARS) + "\n"
+            run_dir = out / variant / hvac
+            run_dir.mkdir(parents=True, exist_ok=True)
+            idf = run_dir / "model.idf"
+            idf.write_text(text)
+            res = run_energyplus(idf, weather.epw, run_dir, timeout_s=1800)
+            print(f"== {variant} {hvac}: ok={res.success} {res.elapsed_s:.0f}s")
+            print("   unmet (heating, cooling):", unmet_hours(res.sql_path))
+            cap = capacity_summary(extract_equipment_sizing(_source(res.sql_path)))
+            print("   capacity:", cap)
 
 
 if __name__ == "__main__":
