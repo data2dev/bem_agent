@@ -2,9 +2,10 @@
 
 Every schedule set is built from operating hours, so presets and custom schedules go
 through the same code. Design days follow standard load-calculation practice: the
-summer design day uses the weekday profile (internal gains add to cooling load), the
+summer design day uses the weekday profile for internal gains and for the cooling
+setpoint, night setback included, so cooling is sized for the morning pull-down. The
 winter design day has no internal gains (the worst heating case is a cold, empty
-building), and both use constant occupied setpoints.
+building) and a constant occupied heating setpoint (steady-state heating load).
 """
 
 from __future__ import annotations
@@ -156,11 +157,14 @@ def schedule_objects(hours: OperatingHours) -> list[IDFObject]:
             summer_design_day=[(24, heat_on)],
             winter_design_day=[(24, heat_on)],
         ),
+        # The summer design day uses the weekday cooling schedule, night setback and
+        # early start included, so cooling equipment is sized for the morning
+        # pull-down. With a constant setpoint, a zone with no envelope losses (a
+        # middle-floor core) was undersized and missed its setpoint all year.
         compact_schedule(
             COOLING_SP,
             "Temperature",
             *profiles(cool_on, cool_off, lead),
-            summer_design_day=[(24, cool_on)],
             winter_design_day=[(24, cool_on)],
         ),
         IDFObject("Schedule:Constant", [ACTIVITY, "Any Number", 120.0]),  # W/person
