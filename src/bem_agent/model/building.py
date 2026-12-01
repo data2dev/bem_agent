@@ -107,7 +107,9 @@ def simulation_objects(spec: BuildingSpec) -> list[IDFObject]:
                 0.04,
                 0.4,
                 "FullExterior",
-                25,
+                # Max warmup days: design days with a night setback cycle can need
+                # more than EnergyPlus's default 25 to converge.
+                50,
                 6,
             ],
         ),
