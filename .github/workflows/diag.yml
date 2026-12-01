@@ -1,0 +1,32 @@
+name: Diag unmet hours
+on:
+  push:
+    branches: ['diag/**']
+jobs:
+  diag:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12", cache: pip}
+      - uses: actions/cache@v4
+        id: eplus-cache
+        with: {path: ~/energyplus, key: energyplus-v25.1.0-ubuntu22.04-v2}
+      - if: steps.eplus-cache.outputs.cache-hit != 'true'
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: bash scripts/install_energyplus.sh ~/energyplus
+      - run: |
+          echo "ENERGYPLUS_DIR=$HOME/energyplus" >> "$GITHUB_ENV"
+          echo "$HOME/energyplus" >> "$GITHUB_PATH"
+      - run: pip install -e .
+      - run: python scripts/diag_unmet.py diag ${{ vars.DIAG_SYSTEMS }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diag
+          path: |
+            diag/**/eplusout.sql
+            diag/**/eplusout.err
+            diag/**/eplusout.eio
+            diag/**/expanded.idf
+            diag/**/model.idf
