@@ -310,9 +310,10 @@ flowchart LR
   window-to-wall ratio exactly.
 - **Envelope, loads, schedules:** named presets (`efficient` / `typical` / `older`;
   `office` / `retail` / `data_heavy_office`; `office` / `retail` / `24_7`) or custom
-  values. Schedules are generated from operating hours. Design days follow standard
-  load-calculation practice: the summer design day has full weekday internal gains; the
-  winter design day has none.
+  values. Schedules are generated from operating hours. Design days: the summer design
+  day has full weekday internal gains and the weekday cooling setpoint, night setback
+  included, so cooling is sized for the morning pull-down; the winter design day has no
+  internal gains and a constant occupied heating setpoint (steady-state heating load).
 - **HVAC:** `HVACTemplate` objects (ideal loads; VAV with air-cooled chiller, gas boiler
   and hot-water reheat; packaged terminal heat pumps), expanded by EnergyPlus's
   `--expandobjects`. ExpandObjects ignores IDD defaults, so every template object is

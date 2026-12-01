@@ -10,7 +10,7 @@ An LLM agent that drives building energy modeling (BEM) simulations through tool
 
 Ask the agent something like:
 
-> "For a 3-story, 30,000 ft² office in Charlotte, compare a VAV system with a heat pump system at 30% and 50% window-to-wall ratio. Which has the lowest peak cooling load and annual energy use?"
+> "For a 3-story, 30,000 ft² office in Washington DC, compare a VAV system with a heat pump system at 30% and 50% window-to-wall ratio. Which has the lowest peak cooling load and annual energy use?"
 
 The agent breaks that into tool calls:
 
@@ -100,6 +100,11 @@ cooling capacity ...
 The model converted ft² to m² itself, chose one parametric study over four single runs,
 and quoted only numbers from the tool result. (Answer abbreviated; the full session is
 four EnergyPlus runs in parallel, about a minute.)
+
+> This session was recorded on 2026-11-21. Since 2026-12-01, cooling is sized on the
+> real setback schedule (see [ROADMAP.md](ROADMAP.md)), so the same question now gives
+> capacities about 10–12 % higher: 182.8 / 177.2 kW at 30 % and 210.4 / 207.5 kW at 50 %
+> (VAV / packaged heat pump). The conclusion is the same.
 
 ### Or use the tools from any MCP client
 

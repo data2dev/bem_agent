@@ -4,7 +4,7 @@ This is the working plan for the MVP: what's in scope, the build order, and wher
 
 ## Current status
 
-_Last updated: 2026-11-27_
+_Last updated: 2026-12-01_
 
 - **Phase:** 6 done; next is Phase 7 (demo polish)
 - **Done:** Phases 0-6. MCP server live on Cloud Run (`bem-mcp`, `https://bem-mcp-155789354610.us-east1.run.app/mcp`), API-key protected; Grok connected as a custom connector; Groq agent works from Cloud Shell
@@ -147,4 +147,5 @@ Context: an AI tool once changed an unrelated GCP project. These rules keep `bem
 | 2026-11-22 | Cloud Run access: app-level API keys plus `--no-invoker-iam-check` (Grok can't send Google identity tokens). Max 1 instance owns `results.db`. |
 | 2026-11-22 | Health endpoint is `/health`: Cloud Run reserves paths ending in `z` and returned 404 for `/healthz` on the first deploy. |
 | 2026-11-22 | Grok connected to the live server. Connector header: `Authorization: Bearer <key>` (or `X-API-Key: <key>`). |
-| 2026-11-27 | No LLM arithmetic on results. Demo recordings showed the model converting units and computing % differences wrongly (kBtu/ft² off ~100×, "−3%" for −4.0%). Tools now return IP units next to SI (`_tons`, `_kbtuh`, `_kbtu_ft2`) and studies return a `comparisons` block; the prompt says to quote, not compute, and asks for short answers. Output stays at 1,500 tokens (Groq 8K TPM counts it with the input); cut-off answers are now marked. Open: annual VAV runs show ~2,800 unmet cooling hours, so annual energy comparisons are not reliable yet. |
+| 2026-11-27 | No LLM arithmetic on results. Demo recordings showed the model converting units and computing % differences wrongly (kBtu/ft² off ~100×, "−3%" for −4.0%). Tools now return IP units next to SI (`_tons`, `_kbtuh`, `_kbtu_ft2`) and studies return a `comparisons` block; the prompt says to quote, not compute, and asks for short answers. Output stays at 1,500 tokens (Groq 8K TPM counts it with the input); cut-off answers are now marked. Open: annual VAV runs show ~2,800 unmet cooling hours (resolved 2026-12-01, below). |
+| 2026-12-01 | Cooling sized on the real setback schedule: the summer design day uses the weekday cooling setpoint (night setback, early start). With a constant design-day setpoint, the middle-floor core zone (no envelope losses) was ~5 % undersized and missed its setpoint every occupied hour (2,794 unmet cooling hours VAV, 610 PTHP, almost all in that zone). Now 113–131 (VAV) and 237–238 (PTHP) total unmet hours for the DC demo office, all under 300. Heating stays steady-state. Compared against ASHRAE sizing factors (1.15/1.25), which left PTHP at 314. Capacities rose ~10–12 %; reference case regenerated. |
