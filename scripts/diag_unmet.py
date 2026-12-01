@@ -53,13 +53,13 @@ def main() -> None:
             kw = {}
         return orig(name, type_limits, weekdays, saturday, sunday_holidays, **kw)
 
-    for variant in ["base", "A_factors", "B_setback_dd"]:
-        sched.compact_schedule = setback_dd if variant == "B_setback_dd" else orig
+    for variant in ["fixed_wwr30", "fixed_wwr50"]:
+        sched.compact_schedule = orig
         for hvac in ["vav_chiller_boiler", "pthp"]:
             spec = BuildingSpec(
                 name=f"diag {hvac}",
                 location="washington_dc",
-                geometry=Geometry.from_floor_area(2790, num_floors=3, window_to_wall_ratio=0.3),
+                geometry=Geometry.from_floor_area(2790, num_floors=3, window_to_wall_ratio=0.3 if variant.endswith("30") else 0.5),
                 hvac=HVACSystem(hvac),
                 run_period="annual",
             )
