@@ -174,6 +174,24 @@ def test_winter_design_day_has_no_internal_gains():
         assert f[j + 1 : j + 3] != ["Until: 24:00", 0.0]
 
 
+def test_design_day_setpoints():
+    from bem_agent.model.schedules import schedule_objects
+
+    by_name = {o.name: o.fields for o in schedule_objects(OperatingHours())}
+
+    def day(fields, label):
+        i = fields.index(f"For: {label}")
+        j = next(k for k in range(i + 1, len(fields)) if str(fields[k]).startswith("For:"))
+        return fields[i + 1 : j]
+
+    cooling = by_name["Cooling_Setpoint"]
+    # Cooling is sized on the real weekday schedule (setback + morning pull-down).
+    assert day(cooling, "SummerDesignDay") == day(cooling, "Weekdays")
+    assert 29.4 in day(cooling, "SummerDesignDay")
+    # Heating is sized steady-state at the occupied setpoint.
+    assert day(by_name["Heating_Setpoint"], "WinterDesignDay") == ["Until: 24:00", 21.1]
+
+
 def test_operating_hours_validation():
     with pytest.raises(ValidationError):
         OperatingHours(weekdays=(18, 8))
