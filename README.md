@@ -101,7 +101,7 @@ The model converted ft² to m² itself, chose one parametric study over four sin
 and quoted only numbers from the tool result. (Answer abbreviated; the full session is
 four EnergyPlus runs in parallel, about a minute.)
 
-> This session was recorded on 2026-11-21. Since 2026-12-01, cooling is sized on the
+> This example session ran on 2026-11-21. Since 2026-12-01, cooling is sized on the
 > real setback schedule (see [ROADMAP.md](ROADMAP.md)), so the same question now gives
 > capacities about 10–12 % higher: 182.8 / 177.2 kW at 30 % and 210.4 / 207.5 kW at 50 %
 > (VAV / packaged heat pump). The conclusion is the same.

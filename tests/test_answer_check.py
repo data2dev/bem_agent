@@ -38,7 +38,8 @@ def test_quoted_numbers_pass_at_the_answers_precision():
 
 
 def test_numbers_the_model_computed_are_flagged():
-    # The real errors from the demo recordings: a 100x EUI conversion and a wrong delta.
+    # Values the model computed itself, which don't match the reference values:
+    # a 100x EUI conversion and a wrong delta.
     answer = "EUI is 6,985 kBtu/ft2, and PTHP needs ≈ 2.4 tons less (4.5% smaller)."
     assert unverified_numbers(answer, [STUDY]) == ["6,985", "2.4", "4.5"]
 
