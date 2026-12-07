@@ -32,6 +32,7 @@ from .llm import (
     get_client,
 )
 from .tools import ToolContext, execute, to_text, tool_specs
+from .validation.answer import question_sources, unverified_note, unverified_numbers
 
 log = logging.getLogger(__name__)
 
@@ -51,6 +52,8 @@ errors, say so and fix the inputs if you can.
 - Peak zone loads are what the rooms need and do not depend on the HVAC system. To compare \
 HVAC systems use cooling_capacity_kw / heating_capacity_kw, and annual energy (EUI) from \
 run_period="annual" runs.
+- If the user's location is not one of the available cities, say so and ask which \
+available city to use; never substitute one on your own.
 - To compare several options, use one run_parametric_study instead of many single runs.
 - Use few tool calls. Reuse run_ids instead of re-running.
 - Interpret, don't just rank: quote the difference from "comparisons", and call \
@@ -93,6 +96,7 @@ class AgentResult:
     llm_calls: int = 0
     stopped_early: bool = False
     rejected_tool_calls: int = 0
+    unverified_numbers: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -102,6 +106,7 @@ class AgentResult:
             "llm_calls": self.llm_calls,
             "stopped_early": self.stopped_early,
             "rejected_tool_calls": self.rejected_tool_calls,
+            "unverified_numbers": self.unverified_numbers,
         }
 
 
@@ -192,8 +197,7 @@ class Agent:
                 continue
             messages.append(response.as_message())
             if not response.tool_calls:
-                result.answer = _mark_truncated(response)
-                self._history = messages
+                self._finish(question, response, messages, result)
                 return result
             if response.text.strip():
                 self.on_event("thought", {"text": response.text.strip()})
@@ -208,9 +212,21 @@ class Agent:
         )
         messages = trim_history(messages, self.max_input_tokens, 0)
         response = self._chat(messages, result, with_tools=False)
-        result.answer = _mark_truncated(response)
-        self._history = messages
+        self._finish(question, response, messages, result)
         return result
+
+    def _finish(self, question, response, messages, result: AgentResult) -> None:
+        """Set the answer, flagging any number that no tool result contains."""
+        answer = _mark_truncated(response)
+        sources = question_sources(question)
+        sources += [m.content for m in messages if m.role == "tool"]
+        sources += [json.dumps(step.result) for step in result.steps]
+        result.unverified_numbers = unverified_numbers(response.text, sources)
+        if result.unverified_numbers:
+            self.on_event("unverified", {"numbers": result.unverified_numbers})
+            answer = f"{answer}\n\n{unverified_note(result.unverified_numbers)}"
+        result.answer = answer
+        self._history = messages
 
     @property
     def history(self) -> list[Message]:

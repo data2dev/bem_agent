@@ -208,14 +208,15 @@ flowchart TD
     T1 --> L["LLM call with tools"]
     L -->|tool calls| X["execute each tool"]
     X --> R["append compact results"] --> T1
-    L -->|text only| A["answer"]
+    L -->|text only| C["answer check:<br/>flag numbers not in tool results"] --> A["answer"]
     L -->|ToolUseFailed| H["add a hint naming what was rejected<br/>(max 2 per question)"] --> T1
     T1 -->|step limit| F["final call without tools:<br/>answer with what you have"]
 ```
 
 - **System prompt:** every number must come from a tool result; convert units; check
   each run's status; compare HVAC systems on capacity and EUI, not zone loads; report
-  differences in %; name assumptions.
+  differences in %; name assumptions; if a location isn't available, ask instead of
+  substituting one.
 - **Token budget** (default 6,000 input tokens, for Groq's 8K tokens/minute free tier):
   first shorten older tool results to 300 characters, then drop the oldest whole
   exchanges (an assistant tool call and its results together). The system prompt, the
@@ -365,11 +366,21 @@ The goal: the agent can never report numbers from a broken model.
 | Post-run | peak cooling 15–250 W/m², heating 5–250 W/m² | warning |
 | Post-run | site EUI 50–800 kWh/m²; unmet hours ≤ 300 (annual runs) | warning |
 | Regression | a fixed reference office's peak loads within ±2 % | CI test |
+| Answer | every number in the agent's final answer appears in a tool result or the question (at the answer's precision) | note appended to the answer |
 
 These checks have already caught real modeling bugs: ideal loads reporting zero loads
 (no `Sizing:Zone`), the winter design day understating heating (internal gains left
-on), and a ground-floor core with no cooling load (uninsulated slab). Each became a fix
-plus a test.
+on), a ground-floor core with no cooling load (uninsulated slab), and a middle-floor
+core zone undersized by a constant-setpoint design day (2,794 unmet hours). Each became
+a fix plus a test.
+
+The **answer check** (`validation/answer.py`) enforces "no LLM arithmetic" in code: after
+the agent's final answer, every number in it must match a number in the tool results or
+the question (ft²↔m² conversions of the question's numbers allowed). Unmatched numbers
+are listed in a note at the end of the answer and in `AgentResult.unverified_numbers`.
+Small counts ("3-story") and years are skipped. Limit: a number is matched against all
+result values, not the quantity it describes, so it catches invented or computed numbers,
+not misplaced ones.
 
 ### 4.8 Results: ETL, queries, charts (`bem_agent.results`)
 
@@ -608,9 +619,10 @@ About 120 unit tests plus 15 EnergyPlus tests, all in CI.
 - **Scale:** one Cloud Run instance; a 48-case annual study takes minutes and blocks
   that instance's workers.
 - **Budgets** are per key per instance lifetime and reset when the instance restarts.
-- **Answer quality depends on the client's model.** The MCP server's own instructions
-  are shorter than the CLI's system prompt, so a connector like Grok may skip
-  interpretation guidance (e.g. calling a 3–4 % difference "roughly equal").
+- **Answer quality depends on the client's model.** The MCP server's instructions carry
+  the key rules (quote, don't compute; ask about unavailable locations; flag unmet hours),
+  but are shorter than the CLI's system prompt, and the answer check runs only in the CLI
+  agent, since MCP clients write their answers outside the server.
 
 ---
 

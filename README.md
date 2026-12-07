@@ -47,7 +47,7 @@ EnergyPlus  +  results.db (SQLite)
 |---|---|
 | Agent and connector | MCP server exposing simulation tools; a model-agnostic CLI agent loop (Groq by default) with tool calling |
 | Simulation | Geometry, schedules, thermal loads, autosized equipment, parametric batches |
-| Verification and validation | Pre-run input validation, post-run sanity checks, a reference-case regression test |
+| Verification and validation | Pre-run input validation, post-run sanity checks, a reference-case regression test, and a check that every number in the agent's answer comes from a tool result |
 | Data | ETL from EnergyPlus SQLite output into a results database; SQL queries across runs; hourly time-series aggregation and plots |
 | Delivery | Docker image with EnergyPlus and the server; CI runs tests, the regression case and an HTTP smoke test of the image; merges to `main` deploy to Cloud Run |
 
@@ -101,7 +101,7 @@ The model converted ft² to m² itself, chose one parametric study over four sin
 and quoted only numbers from the tool result. (Answer abbreviated; the full session is
 four EnergyPlus runs in parallel, about a minute.)
 
-> This session was recorded on 2026-11-21. Since 2026-12-01, cooling is sized on the
+> This example session ran on 2026-11-21. Since 2026-12-01, cooling is sized on the
 > real setback schedule (see [ROADMAP.md](ROADMAP.md)), so the same question now gives
 > capacities about 10–12 % higher: 182.8 / 177.2 kW at 30 % and 210.4 / 207.5 kW at 50 %
 > (VAV / packaged heat pump). The conclusion is the same.

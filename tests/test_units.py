@@ -25,7 +25,7 @@ def test_ip_units_added_next_to_si():
 
 
 def test_describe_difference():
-    # PTHP 158.7 kW vs VAV 165.3 kW: the numbers from the 2026-11-27 recording
+    # PTHP 158.7 kW vs VAV 165.3 kW: the numbers from a 2026-11-27 parametric study
     assert describe_difference("cooling_capacity_kw", 158.7, 165.3) == "-6.6 kW (-1.9 tons, -4.0%)"
     assert (
         describe_difference("heating_capacity_kw", 158.7, 142.8) == "+15.9 kW (+54 kBtu/h, +11.1%)"
