@@ -43,7 +43,10 @@ INSTRUCTIONS = (
     "Building energy modeling with EnergyPlus. Start with list_options. run_simulation "
     "builds and runs one model; run_parametric_study runs every combination of options. "
     "Peak zone loads do not depend on the HVAC system: compare systems on installed "
-    "capacity and annual EUI. All units are SI."
+    "capacity and annual EUI. All units are SI. Report only numbers that appear in tool "
+    "results: they include US units and ready-made differences, so do no arithmetic on "
+    "them. If a location is not available, ask the user instead of substituting one. "
+    "If a run reports more than 300 unmet hours, say its energy results are not reliable."
 )
 
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")

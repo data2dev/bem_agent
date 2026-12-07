@@ -164,7 +164,10 @@ def spec_from_args(args: dict[str, Any]) -> BuildingSpec:
     location = normalize_location(str(args.get("location", "")))
     if location not in CITIES:
         # Tools only accept bundled weather files: never paths chosen by the model.
-        raise ToolError(f"Unknown location {args.get('location')!r}; choose from {sorted(CITIES)}")
+        raise ToolError(
+            f"Unknown location {args.get('location')!r}; choose from {sorted(CITIES)}. "
+            "Ask the user which to use; do not substitute one."
+        )
     args["location"] = location
     bad = set(overrides) - set(OVERRIDE_KEYS)
     if bad:
